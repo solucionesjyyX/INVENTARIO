@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inventario</title>
+<script>
+window.addEventListener('error', function(e) {
+  var d = document.getElementById('diag');
+  if (d) {
+    d.style.display = 'block';
+    d.textContent = 'Error en la pagina: ' + e.message;
+  }
+});
+</script>
+<style>
+:root{--bg:#f6f7f9;--s:#fff;--b:#dcdfe5;--t:#0f1115;--m:#4b5160;--a:#2563eb;--d:#dc2626;--ok:#16a34a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1013;--s:#191c21;--b:#33373f;--t:#f6f7f9;--m:#aab0bc;--a:#5b9bff;--d:#f87171;--ok:#4ade80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1013;--s:#191c21;--b:#33373f;--t:#f6f7f9;--m:#aab0bc;--a:#5b9bff;--d:#f87171;--ok:#4ade80;color-scheme:dark}
+:root[data-theme="light"]{--bg:#f6f7f9;--s:#fff;--b:#dcdfe5;--t:#0f1115;--m:#4b5160;--a:#2563eb;--d:#dc2626;--ok:#16a34a;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--t)}
+header{position:sticky;top:0;z-index:5;background:var(--s);border-bottom:1px solid var(--b);padding:12px 16px}
+h1{font-size:17px;margin:0 0 10px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center}
+.tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0 2px}
+.tab{padding:7px 16px;border-radius:99px;border:1px solid var(--b);background:var(--bg);color:var(--t);font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.tab.active{background:var(--a);border-color:var(--a);color:#fff}
+.tab .tcnt{font-size:11.5px;padding:1px 7px;border-radius:99px;background:rgba(127,127,127,.18)}
+.tab.active .tcnt{background:rgba(255,255,255,.22);color:#fff}
+input,select,textarea,button{font:inherit;color:var(--t);background:var(--bg);border:1px solid var(--b);border-radius:9px;padding:8px 11px}
+input,select{min-width:0}
+#q{flex:1 1 240px}
+button{background:var(--s);cursor:pointer}
+button.p{background:var(--a);border-color:var(--a);color:#fff}
+button.x{color:var(--d);border-color:var(--d)}
+button:disabled{opacity:.5}
+.badge{font-size:12px;padding:3px 10px;border-radius:99px;border:1px solid var(--b)}
+main{max-width:1150px;margin:0 auto;padding:14px 16px 40px}
+.info{color:var(--m);font-size:12.5px;margin:2px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px}
+.card{background:var(--s);border:1px solid var(--b);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.th{aspect-ratio:1;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--m);font-size:12px;cursor:pointer;overflow:hidden}
+.th.thg{position:relative;aspect-ratio:1/1}
+.th.thg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.th .ph{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;text-align:center}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;background:var(--bg);border:1px solid var(--b);border-radius:10px;padding:10px 12px;text-align:center}
+.dgrid div{display:flex;flex-direction:column;gap:1px;align-items:center}
+.dgrid b{font-size:14px}
+.db{text-align:center}
+.db h3{text-align:center}
+.cb{padding:10px 12px;display:flex;flex-direction:column;gap:5px;flex:1;text-align:center;align-items:center}
+.cb h3{font-size:13.5px;margin:0;cursor:pointer}
+.pr{font-weight:700;font-size:15px}
+.m{color:var(--m);font-size:12px}
+.act{display:flex;gap:6px;margin-top:auto;padding-top:6px;flex-wrap:wrap;width:100%}
+.act>*{flex:1;text-align:center;padding:6px;font-size:12.5px;text-decoration:none;border:1px solid var(--b);border-radius:8px;color:var(--t);background:var(--s);white-space:nowrap}
+.tag{font-size:11px;border:1px solid var(--b);border-radius:99px;padding:1px 8px;width:fit-content;color:var(--m)}
+table{width:100%;border-collapse:collapse;background:var(--s);border:1px solid var(--b);font-size:13px}
+th,td{padding:8px 9px;border-bottom:1px solid var(--b);text-align:center;vertical-align:middle}
+th{font-size:11px;text-transform:uppercase;color:var(--m);background:var(--bg)}
+.tw{overflow-x:auto}
+td.tdname{text-align:left}
+dialog{border:0;border-radius:14px;padding:0;width:min(520px,94vw);background:var(--s);color:var(--t);position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;max-height:85vh;z-index:1000}
+dialog::backdrop{background:#0008}
+dialog[open]{display:flex;flex-direction:column}
+#ov{position:fixed;inset:0;background:#0008;z-index:900;display:none}
+#ov.s{display:block}
+.rowimg{width:56px;height:56px;object-fit:contain;border-radius:8px;background:var(--bg);display:block}
+.rowimg-e{width:56px;height:56px;border-radius:8px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--m)}
+.dh,.df{padding:14px 16px;display:flex;justify-content:space-between;gap:8px;align-items:center;flex:0 0 auto}
+.dh{border-bottom:1px solid var(--b)}
+.df{border-top:1px solid var(--b);justify-content:flex-end}
+.db{padding:16px;display:flex;flex-direction:column;gap:10px;flex:1 1 auto;min-height:0;overflow:auto}
+label{font-size:12px;color:var(--m);display:flex;flex-direction:column;gap:3px;text-align:left}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--t);color:var(--bg);padding:9px 16px;border-radius:99px;opacity:0;transition:.2s;z-index:50;pointer-events:none;max-width:90vw}
+.toast.s{opacity:1}
+.empty{text-align:center;color:var(--m);padding:40px}
+.hint{font-size:11.5px;color:var(--m)}
+.card.low{border-color:var(--d)}
+.lowtag{color:var(--d);font-weight:600}
+tr.low td{background:color-mix(in srgb,var(--d) 10%,transparent)}
+#umbral{width:150px}
+.ownertop{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px;color:var(--m);font-size:12px}
+.ownertop img{height:24px;width:auto;object-fit:contain}
+.pdf-list{display:flex;flex-direction:column;gap:6px;text-align:left;margin-top:4px}
+.pdf-item{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border:1px solid var(--b);border-radius:8px;padding:7px 10px;font-size:12.5px}
+.pdf-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.pdf-item .pdf-btns{display:flex;gap:4px;flex-shrink:0}
+.pdf-item button{padding:3px 8px;font-size:11.5px;border-radius:6px}
+.favstar{position:absolute;top:6px;right:6px;z-index:2;border:none;background:#0000006b;color:#fff;border-radius:99px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;padding:0;cursor:pointer}
+.favstar.on{color:#facc15}
+.tab.favtoggle{margin-left:4px}
+.tab.favtoggle.active{background:#facc15;border-color:#facc15;color:#1a1a1a}
+.stale{color:var(--d);font-weight:600}
+@media print{
+  header .row,header .tabs,header .ownertop,.act,.favstar,#diag{display:none!important}
+  header{position:static;border:0}
+  body{background:#fff;color:#000}
+  .card{break-inside:avoid}
+}
+</style>
+<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+</head>
+<body>
+<div id="diag" style="display:none;background:#dc2626;color:#fff;padding:10px 16px;font-size:13px"></div>
+<div id="ov"></div>
+<header>
+  <div class="ownertop">
+    <img src="https://drive.google.com/thumbnail?id=1z7jBKVe-Q2q8DkvjroxfADjjhT3-Wpcz&sz=w200" alt="Logo O&E SpA" onerror="this.style.display='none'">
+    <span>Esta aplicacion es propiedad de O&amp;E SpA</span>
+  </div>
+  <h1>Inventario <span id="mode" class="badge">Modo lectura</span><span id="upd" class="m">local · cargando...</span></h1>
+  <div class="row">
+    <input id="q" type="search" placeholder='Busqueda inteligente: "tele 50", "silla oficina", "cable menos de 5000"...' autocomplete="off">
+    <select id="cat"></select>
+    <select id="ord">
+      <option value="rel">Relevancia / N°</option>
+      <option value="nom">Nombre A-Z</option>
+      <option value="pa">Precio ↑</option>
+      <option value="pd">Precio ↓</option>
+      <option value="st">Mayor cantidad</option>
+    </select>
+    <input id="umbral" type="number" min="0" placeholder="Stock bajo <=" title="Resaltar productos con esta cantidad o menos">
+    <button id="vw" title="Cambiar vista">☰</button>
+    <button id="rf" title="Actualizar desde el Sheet ahora">⟳</button>
+    <button id="pdfb" title="Unificador de PDF local">Unir PDF</button>
+    <button id="exportb" title="Exportar la lista filtrada/ordenada a CSV">Exportar CSV</button>
+    <button id="dlAllBtn" title="Descargar todas las fichas visibles (una por una)">Descargar fichas</button>
+    <button id="printb" title="Vista de impresion">Imprimir</button>
+    <button id="th" title="Modo claro/oscuro">🌓</button>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Secciones de inventario">
+    <button type="button" class="tab active" id="tabAlmacen" data-tab="almacen" role="tab" aria-selected="true">Almacen <span class="tcnt" id="cntAlmacen">0</span></button>
+    <button type="button" class="tab" id="tabOtros" data-tab="otros" role="tab" aria-selected="false">Otros inventarios <span class="tcnt" id="cntOtros">0</span></button>
+    <button type="button" class="tab favtoggle" id="favBtn" title="Mostrar solo favoritos">★ Favoritos</button>
+  </div>
+</header>
+
+<main>
+  <div id="info" class="info"></div>
+  <div id="out"><div class="empty">Cargando...</div></div>
+</main>
+
+<dialog id="dv">
+  <div class="dh"><b id="vt"></b><button onclick="dv.close()">✕</button></div>
+  <div class="db" id="vb"></div>
+</dialog>
+
+<dialog id="dpdf">
+  <div class="dh"><b>Unificador de PDF local</b><button onclick="dpdf.close()">✕</button></div>
+  <div class="db">
+    <div class="hint">Une archivos PDF directamente en tu navegador sin subirlos a ningun servidor ni gastar cuotas de Apps Script.</div>
+    <label>Seleccionar archivos PDF
+      <input id="pdfFiles" type="file" accept="application/pdf,.pdf" multiple>
+    </label>
+    <label>Nombre del archivo de salida
+      <input id="pdfOutName" type="text" value="fichas-unidas.pdf">
+    </label>
+    <div id="pdfList" class="pdf-list"></div>
+    <div id="pdfStatus" class="hint"></div>
+  </div>
+  <div class="df">
+    <button type="button" id="pdfClear">Limpiar</button>
+    <button type="button" class="p" id="pdfMergeBtn">Unir y descargar</button>
+  </div>
+</dialog>
+
+<div id="toast" class="toast"></div>
+
+<script>
+var $ = function(id) { return document.getElementById(id); };
+var SHEET_ID = '1mO-5sIb94vWdZt43lQ7geAPF5krfSZ29rbwrGgQSAno';
+var SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/export?format=csv';
+var CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+var DB_NAME = 'InventarioLocalDB';
+var DB_STORE = 'cache';
+var CACHE_KEY = 'inventario_v1';
+
+var nz = function(s) {
+  return String(s == null ? '' : s).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+};
+
+var normalizarInventario = function(val) {
+  var k = nz(val);
+  if (!k) return 'ALMACEN';
+  return k.indexOf('otro') >= 0 ? 'OTROS INVENTARIOS' : 'ALMACEN';
+};
+
+var seccionDeProducto = function(p) {
+  return normalizarInventario(p && p.inventario) === 'OTROS INVENTARIOS' ? 'otros' : 'almacen';
+};
+
+var P = [], view = 'grid';
+var activeTab = localStorage.getItem('pestana_inv') === 'otros' ? 'otros' : 'almacen';
+var lastSyncAt = 0;
+
+var esc = function(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+  });
+};
+var money = function(n) { return n == null ? '—' : '$ ' + Number(n).toLocaleString('es-CL'); };
+var toast = function(m, ms) {
+  var t = $('toast');
+  t.textContent = m;
+  t.classList.add('s');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function() { t.classList.remove('s'); }, ms || 2400);
+};
+
+/* ---------- INDEXED DB LOCAL ---------- */
+function openDb() {
+  return new Promise(function(ok, ko) {
+    if (!('indexedDB' in window)) return ko(new Error('IndexedDB no disponible'));
+    var req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = function(ev) {
+      var db = ev.target.result;
+      if (!db.objectStoreNames.contains(DB_STORE)) {
+        db.createObjectStore(DB_STORE);
+      }
+    };
+    req.onsuccess = function() { ok(req.result); };
+    req.onerror = function() { ko(req.error || new Error('Error abriendo IndexedDB')); };
+  });
+}
+
+async function idbGetCache() {
+  try {
+    var db = await openDb();
+    return await new Promise(function(ok, ko) {
+      var tx = db.transaction(DB_STORE, 'readonly');
+      var st = tx.objectStore(DB_STORE);
+      var req = st.get(CACHE_KEY);
+      req.onsuccess = function() { ok(req.result || null); };
+      req.onerror = function() { ko(req.error); };
+    });
+  } catch (e) {
+    return null;
+  }
+}
+
+async function idbSetCache(items, ts) {
+  try {
+    var db = await openDb();
+    await new Promise(function(ok, ko) {
+      var tx = db.transaction(DB_STORE, 'readwrite');
+      var st = tx.objectStore(DB_STORE);
+      var req = st.put({ items: items, updatedAt: ts || Date.now() }, CACHE_KEY);
+      req.onsuccess = function() { ok(true); };
+      req.onerror = function() { ko(req.error); };
+    });
+  } catch (e) {}
+}
+
+/* ---------- ENLACES E IMAGENES (SIN DESCARGAS MASIVAS) ---------- */
+var gid = function(u) {
+  u = String(u || '').trim();
+  var m = u.match(/\/d\/([\w-]{15,})/) || u.match(/[?&]id=([\w-]{15,})/);
+  return m ? m[1] : (/^[\w-]{25,}$/.test(u) ? u : null);
+};
+var okUrl = function(u) { return /^https?:\/\//i.test(u); };
+
+function fichaUrl(p) {
+  var u = String(p.linkFicha || '').trim();
+  if (!u) return '';
+  return okUrl(u) ? u : '';
+}
+/* Enlace de descarga directa (misma logica publica que "Ver ficha", sin pasar por ninguna cuenta) */
+function downloadUrl(u) {
+  u = String(u || '').trim();
+  if (!okUrl(u)) return '';
+  var id = gid(u);
+  return id ? 'https://drive.google.com/uc?export=download&id=' + id : u;
+}
+function triggerDownload(url, name) {
+  if (!url) return;
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = name || '';
+  a.target = '_blank';
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+var noFoto = function() { return '<div class="ph"><span>Sin foto</span></div>'; };
+function fb(el) { if (el && el.parentNode) el.parentNode.innerHTML = noFoto(); }
+function img(p) {
+  var u = String(p.linkFoto || '').trim();
+  if (!u || !okUrl(u)) return '';
+  var id = gid(u);
+  return id ? 'https://drive.google.com/thumbnail?id=' + id + '&sz=w400' : u;
+}
+
+var IOBS = null;
+function ensureObserver() {
+  if (IOBS) return IOBS;
+  if (typeof IntersectionObserver === 'undefined') {
+    IOBS = { observe: function(el) { var s = el.dataset.src; if (s) el.setAttribute('src', s); } };
+    return IOBS;
+  }
+  IOBS = new IntersectionObserver(function(entries) {
+    entries.forEach(function(en) {
+      if (en.isIntersecting) {
+        var el = en.target, s = el.dataset.src;
+        if (s && el.getAttribute('src') !== s) el.setAttribute('src', s);
+        IOBS.unobserve(el);
+      }
+    });
+  }, { rootMargin: '60px 0px' });
+  return IOBS;
+}
+function observeImgs(root) { (root || document).querySelectorAll('img[data-src]').forEach(function(el) { ensureObserver().observe(el); }); }
+
+/* ---------- BUSQUEDA INTELIGENTE ---------- */
+var words = function(s) { return nz(s).split(/[^a-z0-9ñ]+/).filter(Boolean); };
+var STOP = new Set('de del el la los las para con y e o un una por en a al'.split(' '));
+var SYN = {
+  tele: ['televisor', 'tv'], tv: ['televisor', 'smart'], televisor: ['tv'],
+  compu: ['computador', 'pc'], pc: ['computador'], computadora: ['computador'], notebook: ['computador'], laptop: ['computador'],
+  celu: ['telefonia', 'movil'], celular: ['telefonia', 'movil'],
+  silla: ['sillon', 'taburete'], sillon: ['silla'],
+  luz: ['iluminacion', 'led', 'foco'], lampara: ['foco', 'led'],
+  parlante: ['audio', 'altavoz'], altavoz: ['parlante'],
+  microfono: ['mic'], mic: ['microfono'],
+  mesa: ['escritorio'], escritorio: ['mesa'],
+  bateria: ['pila', 'pilas'], pila: ['pilas', 'bateria'],
+  enchufe: ['alargador', 'electrico'], ropa: ['vestuario'], juguete: ['juego', 'juegos'],
+  gym: ['gimnasia', 'deportes'], ejercicio: ['gimnasia', 'deportes'],
+  medico: ['insumos'], cocina: ['gastronomia'], frio: ['aire', 'ventilacion'],
+  calor: ['calefaccion', 'estufa'], camara: ['webcam', 'seguridad'], impresora: ['impresion', 'tinta']
+};
+
+function lev(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  var p = Array.from({ length: b.length + 1 }, function(_, i) { return i; });
+  for (var i = 1; i <= a.length; i++) {
+    var c = [i], mn = i;
+    for (var j = 1; j <= b.length; j++) {
+      var v = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      c.push(v);
+      if (v < mn) mn = v;
+    }
+    if (mn > max) return max + 1;
+    p = c;
+  }
+  return p[b.length];
+}
+
+function prep(p) {
+  var f = function(s) { return words(s); };
+  p._w = { nom: f(p.nombre), cat: f(p.categoria), des: f(p.desc), id: [String(p.n)].concat(f(p.ficha).slice(0, 1)) };
+}
+
+function tokScore(t, p) {
+  var best = 0;
+  var W = [['nom', 5], ['cat', 3], ['id', 3], ['des', 1.5]];
+  for (var wi = 0; wi < W.length; wi++) {
+    var f = W[wi][0], w = W[wi][1];
+    for (var xi = 0; xi < p._w[f].length; xi++) {
+      var x = p._w[f][xi], s = 0;
+      if (x === t) s = 1;
+      else if (t.length >= 2 && x.indexOf(t) === 0) s = 0.8;
+      else if (t.length >= 3 && x.indexOf(t) >= 0) s = 0.5;
+      else if (t.length >= 4 && x.length >= 4) {
+        var tol = t.length <= 7 ? 1 : 2, d = lev(t, x, tol);
+        if (d <= tol) s = 0.45;
+      }
+      if (s * w > best) best = s * w;
+    }
+  }
+  return best;
+}
+
+function parseQuery(q) {
+  var min = null, max = null;
+  q = nz(q);
+  q = q.replace(/entre\s*\$?\s*([\d.]+)\s*(?:y|a|-)\s*\$?\s*([\d.]+)/, function(m, a, b) {
+    var x = +a.replace(/\./g, ''), y = +b.replace(/\./g, '');
+    min = Math.min(x, y); max = Math.max(x, y);
+    return ' ';
+  });
+  q = q.replace(/(?:menos de|hasta|bajo|<=?)\s*\$?\s*([\d.]+)/, function(m, n) { max = +n.replace(/\./g, ''); return ' '; });
+  q = q.replace(/(?:mas de|desde|sobre|>=?)\s*\$?\s*([\d.]+)/, function(m, n) { min = +n.replace(/\./g, ''); return ' '; });
+  var toks = words(q).filter(function(t) { return !STOP.has(t); });
+  return { toks: toks, min: min, max: max };
+}
+
+function search(q, pool) {
+  var base = pool || P;
+  var pq = parseQuery(q), toks = pq.toks, min = pq.min, max = pq.max;
+  var L = base;
+  if (min != null) L = L.filter(function(p) { return p.precio != null && p.precio >= min; });
+  if (max != null) L = L.filter(function(p) { return p.precio != null && p.precio <= max; });
+  if (!toks.length) return { list: L.map(function(p) { return { p: p, s: 0 }; }), partial: false, toks: toks, min: min, max: max };
+  var useSyn = new Set(toks.filter(function(t) { return SYN[t] && !L.some(function(p) { return tokScore(t, p); }); }));
+  var R = L.map(function(p) {
+    var tot = 0, hit = 0;
+    for (var ti = 0; ti < toks.length; ti++) {
+      var t = toks[ti], s = tokScore(t, p);
+      if (!s && useSyn.has(t)) s = Math.max.apply(null, [0].concat(SYN[t].map(function(x) { return tokScore(x, p); }))) * 0.7;
+      if (s) { hit++; tot += s; }
+    }
+    return { p: p, s: tot, hit: hit };
+  });
+  var full = R.filter(function(r) { return r.hit === toks.length; });
+  if (full.length) return { list: full.sort(function(a, b) { return b.s - a.s; }), partial: false, toks: toks, min: min, max: max };
+  var part = R.filter(function(r) { return r.hit > 0; }).sort(function(a, b) { return b.hit - a.hit || b.s - a.s; });
+  return { list: part, partial: true, toks: toks, min: min, max: max };
+}
+
+/* ---------- PESTAÑAS Y RENDERIZADO ---------- */
+function poolTab() {
+  var base = P.filter(function(p) { return seccionDeProducto(p) === activeTab; });
+  if (favOnly) { var f = getFavs(); base = base.filter(function(p) { return f.has(p.n); }); }
+  return base;
+}
+
+function updateTabCounts() {
+  var nAlm = P.filter(function(p) { return seccionDeProducto(p) === 'almacen'; }).length;
+  var nOtr = P.filter(function(p) { return seccionDeProducto(p) === 'otros'; }).length;
+  $('cntAlmacen').textContent = nAlm;
+  $('cntOtros').textContent = nOtr;
+  $('tabAlmacen').classList.toggle('active', activeTab === 'almacen');
+  $('tabAlmacen').setAttribute('aria-selected', activeTab === 'almacen' ? 'true' : 'false');
+  $('tabOtros').classList.toggle('active', activeTab === 'otros');
+  $('tabOtros').setAttribute('aria-selected', activeTab === 'otros' ? 'true' : 'false');
+}
+
+function view_() {
+  var q = $('q').value.trim(), c = $('cat').value, o = $('ord').value, base = poolTab();
+  var r = search(q, base);
+  var L = r.list.filter(function(x) { return !c || nz(x.p.categoria) === nz(c); });
+  if (o === 'nom') L.sort(function(a, b) { return a.p.nombre.localeCompare(b.p.nombre, 'es'); });
+  else if (o === 'pa') L.sort(function(a, b) { return (a.p.precio != null ? a.p.precio : 1e12) - (b.p.precio != null ? b.p.precio : 1e12); });
+  else if (o === 'pd') L.sort(function(a, b) { return (b.p.precio != null ? b.p.precio : -1) - (a.p.precio != null ? a.p.precio : -1); });
+  else if (o === 'st') L.sort(function(a, b) { return (b.p.cant || 0) - (a.p.cant || 0); });
+  else if (!q) L.sort(function(a, b) { return a.p.n - b.p.n; });
+  return { L: L.map(function(x) { return x.p; }), r: r, totalTab: base.length };
+}
+
+function btns(p) {
+  var u = fichaUrl(p);
+  if (!u) return '<span class="m">Sin ficha</span>';
+  var dl = downloadUrl(u);
+  return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Ver ficha</a>' +
+    (dl ? '<a href="' + esc(dl) + '" download onclick="event.stopPropagation()">Descargar</a>' : '');
+}
+
+/* ---------- FAVORITOS (SOLO LOCAL, NO TOCA GOOGLE) ---------- */
+var FAV_KEY = 'favoritos_inv_v1';
+function getFavs() {
+  try { return new Set(JSON.parse(localStorage.getItem(FAV_KEY) || '[]')); } catch (e) { return new Set(); }
+}
+function setFavs(s) { localStorage.setItem(FAV_KEY, JSON.stringify(Array.from(s))); }
+function isFav(n) { return getFavs().has(n); }
+function toggleFav(n, ev) {
+  if (ev) ev.stopPropagation();
+  var s = getFavs();
+  if (s.has(n)) s.delete(n); else s.add(n);
+  setFavs(s);
+  render();
+}
+var favOnly = localStorage.getItem('favOnly_inv') === '1';
+function toggleFavOnly() {
+  favOnly = !favOnly;
+  localStorage.setItem('favOnly_inv', favOnly ? '1' : '0');
+  $('favBtn').classList.toggle('active', favOnly);
+  render();
+}
+
+function umbralVal() { var v = $('umbral').value; return v === '' ? null : Number(v); }
+
+function render() {
+  updateTabCounts();
+  var v = view_(), L = v.L, r = v.r, totalTab = v.totalTab;
+  var um = umbralVal();
+  var secLabel = activeTab === 'otros' ? 'Otros inventarios' : 'Almacen';
+  $('info').textContent = secLabel + ': ' + L.length + ' de ' + totalTab + ' productos' +
+    (r.partial ? ' · resultados parciales' : '') +
+    (r.min != null || r.max != null ? ' · filtro de precio' + (r.min != null ? ' >= ' + money(r.min) : '') + (r.max != null ? ' <= ' + money(r.max) : '') : '');
+  if (!L.length) { $('out').innerHTML = '<div class="empty">Sin resultados en ' + esc(secLabel) + '.</div>'; return; }
+  if (view === 'grid') {
+    $('out').innerHTML = '<div class="grid">' + L.map(function(p) {
+      var i = img(p), bajo = p.cant != null && um != null && p.cant <= um;
+      var fav = isFav(p.n);
+      return '<div class="card' + (bajo ? ' low' : '') + '"><div class="th thg" onclick="det(' + p.n + ')">' + (i ? '<img loading="lazy" data-src="' + esc(i) + '" onerror="fb(this)">' : noFoto()) + '<button type="button" class="favstar' + (fav ? ' on' : '') + '" title="Favorito" onclick="toggleFav(' + p.n + ',event)">' + (fav ? '★' : '☆') + '</button></div><div class="cb"><span class="tag">N° ' + p.n + ' · ' + (esc(p.categoria) || 'Sin categoria') + '</span><h3 onclick="det(' + p.n + ')">' + esc(p.nombre) + '</h3><div class="pr">' + money(p.precio) + '</div><div class="m">Stock: ' + (esc(p.stock) || '—') + (bajo ? ' <span class="lowtag">Stock bajo</span>' : '') + '</div><div class="act">' + btns(p) + '</div></div></div>';
+    }).join('') + '</div>';
+  } else {
+    $('out').innerHTML = '<div class="tw"><table><tr><th></th><th></th><th>N°</th><th>Producto</th><th>Categoria</th><th>Stock</th><th>Precio</th><th>Ficha</th></tr>' + L.map(function(p) {
+      var i = img(p), bajo = p.cant != null && um != null && p.cant <= um, fav = isFav(p.n);
+      var thumb = i ? '<img loading="lazy" class="rowimg" data-src="' + esc(i) + '" onerror="fb(this)" onclick="det(' + p.n + ')" style="cursor:pointer">' : '<div class="rowimg-e" onclick="det(' + p.n + ')" style="cursor:pointer">Sin foto</div>';
+      return '<tr' + (bajo ? ' class="low"' : '') + '><td><button type="button" class="favstar' + (fav ? ' on' : '') + '" style="position:static" title="Favorito" onclick="toggleFav(' + p.n + ',event)">' + (fav ? '★' : '☆') + '</button></td><td>' + thumb + '</td><td>' + p.n + '</td><td class="tdname"><a href="#" onclick="det(' + p.n + ');return false" style="color:inherit">' + esc(p.nombre) + '</a></td><td>' + esc(p.categoria) + '</td><td>' + esc(p.stock) + (bajo ? ' !' : '') + '</td><td>' + money(p.precio) + '</td><td><div class="act" style="margin:0;padding:0">' + btns(p) + '</div></td></tr>';
+    }).join('') + '</table></div>';
+  }
+  observeImgs();
+}
+
+function cats() {
+  var map = new Map();
+  poolTab().forEach(function(p) {
+    var c = String(p.categoria || '').trim();
+    if (!c) return;
+    var k = nz(c);
+    if (!map.has(k)) map.set(k, c);
+  });
+  var cTab = Array.from(map.values()).sort(function(a, b) { return a.localeCompare(b, 'es'); });
+  var curVal = $('cat').value;
+  $('cat').innerHTML = '<option value="">Todas las categorias</option>' + cTab.map(function(x) { return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join('');
+  $('cat').value = cTab.some(function(x) { return nz(x) === nz(curVal); }) ? cTab.find(function(x) { return nz(x) === nz(curVal); }) : '';
+}
+
+function setTab(t) {
+  activeTab = t === 'otros' ? 'otros' : 'almacen';
+  localStorage.setItem('pestana_inv', activeTab);
+  $('cat').value = '';
+  cats();
+  render();
+}
+$('tabAlmacen').onclick = function() { setTab('almacen'); };
+$('tabOtros').onclick = function() { setTab('otros'); };
+
+/* ---------- CSV PUBLICO (PRIMER LLAMADO / CADA 24H / MANUAL) ---------- */
+function parseCsvRows(text) {
+  var rows = [], row = [], val = '', q = false;
+  var CR = String.fromCharCode(13), LF = String.fromCharCode(10);
+  for (var i = 0; i < text.length; i++) {
+    var ch = text.charAt(i), nx = text.charAt(i + 1);
+    if (q) {
+      if (ch === '"' && nx === '"') { val += '"'; i++; }
+      else if (ch === '"') { q = false; }
+      else val += ch;
+    } else {
+      if (ch === '"') q = true;
+      else if (ch === ',') { row.push(val); val = ''; }
+      else if (ch === LF || ch === CR) {
+        if (ch === CR && nx === LF) i++;
+        row.push(val); val = '';
+        if (row.some(function(c) { return String(c).trim() !== ''; })) rows.push(row);
+        row = [];
+      } else val += ch;
+    }
+  }
+  if (val.length || row.length) {
+    row.push(val);
+    if (row.some(function(c) { return String(c).trim() !== ''; })) rows.push(row);
+  }
+  return rows;
+}
+
+var normHdr = function(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''); };
+var toNum = function(v) {
+  if (typeof v === 'number') return v;
+  var d = String(v == null ? '' : v).replace(/[^\d]/g, '');
+  return d === '' ? null : Number(d);
+};
+
+function csvToProducts(csvText) {
+  var rows = parseCsvRows(csvText);
+  if (rows.length < 2) return [];
+  var idx = {};
+  rows[0].forEach(function(h, i) { idx[normHdr(h)] = i; });
+  var pick = function(r, keys) {
+    for (var k = 0; k < keys.length; k++) {
+      if (idx[keys[k]] != null && r[idx[keys[k]]] != null) return String(r[idx[keys[k]]]).trim();
+    }
+    return '';
+  };
+  return rows.slice(1).map(function(r, i) {
+    var nombre = pick(r, ['nombredelproducto', 'nombre']);
+    if (!nombre) return null;
+    var linkFichaRaw = pick(r, ['linkficha']);
+    var fichaRaw = pick(r, ['fichaarchivo', 'ficha']);
+    var linkFotoRaw = pick(r, ['linkfoto']);
+    var fotoRaw = pick(r, ['fotowebdisponible', 'foto']);
+    var invRaw = pick(r, ['inventario']);
+    var nVal = toNum(pick(r, ['n']));
+    return {
+      n: nVal != null ? nVal : (i + 1),
+      nombre: nombre,
+      ficha: fichaRaw,
+      stock: pick(r, ['stock']),
+      cant: toNum(pick(r, ['cant'])),
+      precio: toNum(pick(r, ['preciounitario', 'precio'])),
+      categoria: pick(r, ['categoria']),
+      inventario: invRaw ? normalizarInventario(invRaw) : 'ALMACEN',
+      foto: fotoRaw,
+      desc: pick(r, ['descripcioncorta', 'descripcion']),
+      linkFicha: linkFichaRaw || (okUrl(fichaRaw) ? fichaRaw : ''),
+      linkFoto: linkFotoRaw || (okUrl(fotoRaw) ? fotoRaw : '')
+    };
+  }).filter(Boolean);
+}
+
+async function fetchSheetDirect() {
+  var url = SHEET_CSV_URL + '&_ts=' + Date.now();
+  var res = await fetch(url, { cache: 'no-store' });
+  if (!res.ok) throw new Error('No se pudo leer el Google Sheet (' + res.status + ').');
+  var txt = await res.text();
+  if (/^\s*<!doctype html/i.test(txt) || /<html[\s>]/i.test(txt)) {
+    throw new Error('El enlace CSV devolvio HTML en vez de CSV.');
+  }
+  return csvToProducts(txt);
+}
+
+function setUpdLabel(ts) {
+  var d = new Date(ts || Date.now());
+  var stale = Date.now() - (ts || 0) >= CACHE_TTL_MS;
+  var el = $('upd');
+  el.textContent = (stale ? '⚠ Desactualizado · ' : 'Local · ') + d.toLocaleDateString('es-CL', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+  el.classList.toggle('stale', stale);
+}
+
+var hashOpened = false;
+function applyItems(items, ts) {
+  items.forEach(prep);
+  P = items;
+  lastSyncAt = ts || Date.now();
+  cats();
+  render();
+  setUpdLabel(lastSyncAt);
+  if (!hashOpened && location.hash) { hashOpened = true; openFromHash(); }
+}
+
+async function load(opts) {
+  opts = opts || {};
+  var force = !!opts.force;
+  var silent = !!opts.silent;
+
+  if (!force) {
+    var cached = await idbGetCache();
+    if (cached && Array.isArray(cached.items) && cached.items.length) {
+      applyItems(cached.items, cached.updatedAt);
+      if (Date.now() - (cached.updatedAt || 0) < CACHE_TTL_MS) {
+        return;
+      }
+    }
+  }
+
+  try {
+    var d = await fetchSheetDirect();
+    var now = Date.now();
+    await idbSetCache(d, now);
+    applyItems(d, now);
+    if (force) toast('Inventario actualizado');
+  } catch (e) {
+    if (!P.length && !silent) {
+      $('out').innerHTML = '<div class="empty">No se pudo cargar: ' + esc(e.message) + '</div>';
+    }
+    toast(e.message, 3500);
+  }
+}
+
+/* ---------- DETALLE (SOLO LECTURA) ---------- */
+function det(n, fromHash) {
+  var p = P.find(function(x) { return x.n === n; });
+  if (!p) return;
+  if (!fromHash) {
+    try { history.replaceState(null, '', '#p-' + n); } catch (e) {}
+  }
+  $('vt').textContent = 'N° ' + p.n + ' · ' + (p.categoria || 'Sin categoria');
+  var i = img(p);
+  var foto = i
+    ? '<a href="' + esc(p.linkFoto) + '" target="_blank" rel="noopener"><div class="th" style="aspect-ratio:auto;min-height:160px"><img src="' + esc(i) + '" style="width:100%;max-height:320px;object-fit:contain;border-radius:10px" onerror="fb(this)"></div></a>'
+    : '<div class="th" style="aspect-ratio:auto;min-height:120px">' + noFoto() + '</div>';
+  var fUrl = fichaUrl(p);
+  var dlUrl = downloadUrl(fUrl);
+  var fichaBtn = fUrl ? '<div class="act"><a href="' + esc(fUrl) + '" target="_blank" rel="noopener">Ver ficha</a>' + (dlUrl ? '<a href="' + esc(dlUrl) + '" download>Descargar</a>' : '') + '</div>' : '';
+  $('vb').innerHTML = foto + '<h3 style="margin:6px 0 0">' + esc(p.nombre) + '</h3><div class="dgrid"><div><span class="m">Precio unitario</span><b>' + money(p.precio) + '</b></div><div><span class="m">Cantidad</span><b>' + (p.cant != null ? p.cant : '—') + '</b></div><div><span class="m">Stock</span><b>' + (esc(p.stock) || '—') + '</b></div><div><span class="m">Seccion</span><b>' + esc(normalizarInventario(p.inventario)) + '</b></div></div>' + (p.desc ? '<p style="margin:2px 0 0">' + esc(p.desc) + '</p>' : '') + fichaBtn + '<div class="act"><a href="#" onclick="copyShareLink(' + p.n + ');return false">Copiar enlace</a><a href="#" onclick="toggleFav(' + p.n + ');return false">' + (isFav(p.n) ? '★ Quitar de favoritos' : '☆ Agregar a favoritos') + '</a></div>';
+  openD(dv);
+}
+function copyShareLink(n) {
+  var url = location.origin + location.pathname + '#p-' + n;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(function() { toast('Enlace copiado'); }, function() { toast(url, 4000); });
+  } else {
+    toast(url, 4000);
+  }
+}
+
+/* ---------- UNIFICADOR DE PDF LOCAL ---------- */
+var pdfQueue = [];
+function renderPdfQueue() {
+  var listEl = $('pdfList');
+  if (!pdfQueue.length) {
+    listEl.innerHTML = '<div class="hint">No hay PDFs agregados todavia.</div>';
+    return;
+  }
+  listEl.innerHTML = pdfQueue.map(function(f, idx) {
+    var kb = Math.max(1, Math.round(f.size / 1024));
+    return '<div class="pdf-item"><span title="' + esc(f.name) + '">' + (idx + 1) + '. ' + esc(f.name) + ' (' + kb + ' KB)</span><div class="pdf-btns">' +
+      '<button type="button" onclick="movePdf(' + idx + ',-1)" ' + (idx === 0 ? 'disabled' : '') + '>↑</button>' +
+      '<button type="button" onclick="movePdf(' + idx + ',1)" ' + (idx === pdfQueue.length - 1 ? 'disabled' : '') + '>↓</button>' +
+      '<button type="button" class="x" onclick="removePdf(' + idx + ')">✕</button>' +
+      '</div></div>';
+  }).join('');
+}
+function movePdf(idx, delta) {
+  var target = idx + delta;
+  if (target < 0 || target >= pdfQueue.length) return;
+  var tmp = pdfQueue[idx];
+  pdfQueue[idx] = pdfQueue[target];
+  pdfQueue[target] = tmp;
+  renderPdfQueue();
+}
+function removePdf(idx) {
+  pdfQueue.splice(idx, 1);
+  renderPdfQueue();
+}
+$('pdfb').onclick = function() {
+  $('pdfStatus').textContent = '';
+  renderPdfQueue();
+  openD($('dpdf'));
+};
+$('pdfFiles').onchange = function(e) {
+  var files = Array.prototype.slice.call(e.target.files || []);
+  if (!files.length) return;
+  files.forEach(function(f) {
+    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+      pdfQueue.push(f);
+    }
+  });
+  e.target.value = '';
+  $('pdfStatus').textContent = '';
+  renderPdfQueue();
+};
+$('pdfClear').onclick = function() {
+  pdfQueue = [];
+  $('pdfStatus').textContent = '';
+  renderPdfQueue();
+};
+$('pdfMergeBtn').onclick = async function() {
+  if (pdfQueue.length < 2) {
+    return toast('Selecciona al menos 2 archivos PDF para unir');
+  }
+  if (!window.PDFLib || !window.PDFLib.PDFDocument) {
+    return toast('No se pudo cargar la libreria local de PDF (revisa tu conexion)');
+  }
+  $('pdfMergeBtn').disabled = true;
+  $('pdfStatus').textContent = 'Uniendo PDFs en tu navegador...';
+  try {
+    var mergedPdf = await window.PDFLib.PDFDocument.create();
+    for (var i = 0; i < pdfQueue.length; i++) {
+      var bytes = await pdfQueue[i].arrayBuffer();
+      var srcDoc = await window.PDFLib.PDFDocument.load(bytes);
+      var pages = await mergedPdf.copyPages(srcDoc, srcDoc.getPageIndices());
+      pages.forEach(function(pg) { mergedPdf.addPage(pg); });
+    }
+    var outBytes = await mergedPdf.save();
+    var blob = new Blob([outBytes], { type: 'application/pdf' });
+    var rawName = ($('pdfOutName').value || 'fichas-unidas.pdf').trim() || 'fichas-unidas.pdf';
+    var fileName = /\.pdf$/i.test(rawName) ? rawName : rawName + '.pdf';
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function() { URL.revokeObjectURL(url); }, 4000);
+    $('pdfStatus').textContent = 'Listo: se unieron ' + pdfQueue.length + ' PDFs (' + mergedPdf.getPageCount() + ' paginas).';
+    toast('PDF unificado descargado');
+  } catch (err) {
+    $('pdfStatus').textContent = 'Error al unir PDFs: ' + (err && err.message ? err.message : err);
+    toast('No se pudo unir uno o mas PDFs', 3500);
+  }
+  $('pdfMergeBtn').disabled = false;
+};
+
+/* ---------- CONTROLES Y REVISION CADA 24H ---------- */
+var tm;
+$('q').oninput = function() { clearTimeout(tm); tm = setTimeout(render, 120); };
+$('cat').onchange = $('ord').onchange = render;
+$('vw').onclick = function() { view = view === 'grid' ? 'table' : 'grid'; render(); };
+$('rf').onclick = function() { load({ force: true }); };
+$('favBtn').onclick = toggleFavOnly;
+if (favOnly) $('favBtn').classList.add('active');
+$('printb').onclick = function() { window.print(); };
+
+/* ---------- EXPORTAR CSV (datos ya en memoria, no genera trafico extra) ---------- */
+function toCsvValue(v) {
+  var s = v == null ? '' : String(v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+$('exportb').onclick = function() {
+  var v = view_(), L = v.L;
+  if (!L.length) return toast('No hay productos para exportar con los filtros actuales');
+  var cols = [
+    ['N°', function(p) { return p.n; }],
+    ['Nombre', function(p) { return p.nombre; }],
+    ['Categoria', function(p) { return p.categoria; }],
+    ['Stock', function(p) { return p.stock; }],
+    ['Cantidad', function(p) { return p.cant; }],
+    ['Precio', function(p) { return p.precio; }],
+    ['Seccion', function(p) { return normalizarInventario(p.inventario); }],
+    ['Link ficha', function(p) { return p.linkFicha; }]
+  ];
+  var lines = [cols.map(function(c) { return toCsvValue(c[0]); }).join(',')];
+  L.forEach(function(p) { lines.push(cols.map(function(c) { return toCsvValue(c[1](p)); }).join(',')); });
+  var csv = '\uFEFF' + lines.join('\r\n');
+  var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'inventario_' + (activeTab === 'otros' ? 'otros' : 'almacen') + '_' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function() { URL.revokeObjectURL(url); }, 4000);
+  toast('CSV exportado (' + L.length + ' productos)');
+};
+
+/* ---------- DESCARGAR FICHAS VISIBLES, UNA POR UNA (SIN ZIP, SIN TOCAR TU CUENTA) ---------- */
+/* Cada enlace apunta directo a Drive (publico). No hay llamadas ni autenticacion de por medio. */
+$('dlAllBtn').onclick = function() {
+  var v = view_(), L = v.L;
+  var urls = L.map(function(p) { return downloadUrl(fichaUrl(p)); }).filter(Boolean);
+  if (!urls.length) return toast('No hay fichas descargables en la lista actual');
+  if (urls.length > 25 && !confirm('Se abriran/descargaran ' + urls.length + ' archivos uno por uno. ¿Continuar?')) return;
+  var i = 0;
+  $('dlAllBtn').disabled = true;
+  toast('Descargando 0/' + urls.length + '...', 60000);
+  (function next() {
+    if (i >= urls.length) {
+      $('dlAllBtn').disabled = false;
+      return toast('Descarga completa: ' + urls.length + ' archivos');
+    }
+    triggerDownload(urls[i]);
+    i++;
+    toast('Descargando ' + i + '/' + urls.length + '...', 60000);
+    setTimeout(next, 450);
+  })();
+};
+(function() {
+  var saved = localStorage.getItem('tema');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+})();
+(function() {
+  var u = localStorage.getItem('umbral');
+  if (u != null && u !== '') $('umbral').value = u;
+})();
+$('umbral').oninput = function() { localStorage.setItem('umbral', $('umbral').value); render(); };
+$('th').onclick = function() {
+  var cur = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+  var next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('tema', next);
+};
+
+setInterval(function() {
+  if (!document.hidden && !document.querySelector('dialog[open]')) {
+    if (Date.now() - lastSyncAt >= CACHE_TTL_MS) {
+      load({ force: true, silent: true });
+    }
+  }
+}, 60 * 60 * 1000);
+
+function openD(d) {
+  try { d.showModal(); } catch (e) { d.setAttribute('open', ''); $('ov').classList.add('s'); }
+}
+document.querySelectorAll('dialog').forEach(function(d) { d.addEventListener('close', function() { $('ov').classList.remove('s'); }); });
+$('dv').addEventListener('close', function() {
+  if (/^#p-\d+$/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+});
+$('ov').addEventListener('click', function() { document.querySelectorAll('dialog[open]').forEach(function(d) { d.close(); }); });
+window.onerror = function(m) { toast('Error: ' + m); };
+var dv = $('dv'), dpdf = $('dpdf');
+
+/* ---------- ENLACE DIRECTO A UN PRODUCTO (#p-N) ---------- */
+function openFromHash() {
+  var m = /^#p-(\d+)$/.exec(location.hash);
+  if (m && P.length) det(Number(m[1]), true);
+}
+window.addEventListener('hashchange', openFromHash);
+
+load();
+</script>
+</body>
+</html>
